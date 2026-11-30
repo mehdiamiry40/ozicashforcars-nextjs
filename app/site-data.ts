@@ -101,6 +101,19 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   "/useful-links/": "Find car-selling guides, vehicle services, pickup area enquiries and contact information for Ozi Cash for Cars.",
 };
 
+// A region hub listed here has an authored title and description. Every other
+// hub keeps the shared template in modelPage, and the heading is never replaced.
+//
+// 30 November 2026: Search Console (21 to 27 November) showed "sell my car
+// logan" with 222 impressions, no clicks and position 8.0, all on the Logan
+// hub, whose title and description never said "sell my car".
+const REGION_HUB_OVERRIDES: Record<string, { title: string; description: string }> = {
+  "/cash-for-cars-logan-city-suburbs/": {
+    title: "Sell My Car Logan | Cash for Cars Logan City",
+    description: "Sell my car in Logan: request a vehicle quote, then confirm collection availability for your suburb, access requirements and towing terms before booking.",
+  },
+};
+
 function titleCase(value: string) {
   return value
     .split("-")
@@ -171,12 +184,13 @@ function modelPage(pathname: string, raw: RawPage): SitePage {
 
   const hubName = REGION_HUBS.get(pathname);
   if (hubName) {
+    const authored = REGION_HUB_OVERRIDES[pathname];
     return {
       path: pathname,
       kind: "region",
-      title: trimTo(`Cash for Cars ${hubName} | Pickup Enquiries`, 58),
+      title: authored?.title ?? trimTo(`Cash for Cars ${hubName} | Pickup Enquiries`, 58),
       heading: `Cash for Cars ${hubName}`,
-      description: trimTo(
+      description: authored?.description ?? trimTo(
         `Request a vehicle quote for ${hubName}. Confirm collection availability for your suburb, access requirements and towing terms before booking.`,
         155,
       ),

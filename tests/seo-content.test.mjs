@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
-import { classifyPaths } from "../lib/region-rules.mjs";
+import { classifyPaths, REGION_HUB_NAMES } from "../lib/region-rules.mjs";
 
 const root = new URL("../", import.meta.url);
 const inventory = JSON.parse(await readFile(new URL("data/site-index.json", root), "utf8"));
@@ -275,9 +275,13 @@ const TRUCK_LINK_SOURCES = [
   { path: "/cash-for-unwanted-cars/", links: { "/cash-for-trucks/#old-trucks": "cash for old and unwanted trucks" }, title: "Cash for Unwanted Cars | Ozi Cash for Cars", heading: "Cash for Unwanted Cars" },
   { path: "/unwanted-truck-removals/", links: { "/cash-for-trucks/": "cash for trucks and commercial vehicles" }, title: "Unwanted Truck Removal | Ozi Cash for Cars", heading: "Unwanted Truck Removal" },
 ];
+// The Logan City hub title and description since 30 November 2026, when they began to say "sell my car". Its heading did not change.
+const LOGAN_HUB = "/cash-for-cars-logan-city-suburbs/";
+const LOGAN_HUB_TITLE = "Sell My Car Logan | Cash for Cars Logan City";
+const LOGAN_HUB_DESCRIPTION = "Sell my car in Logan: request a vehicle quote, then confirm collection availability for your suburb, access requirements and towing terms before booking.";
 // The two regional pages that name a place in a sentence about trucks.
 const TRUCK_PLACE_PAGES = [
-  { path: "/cash-for-cars-logan-city-suburbs/", sentence: "Selling a truck in Logan City? Cash for trucks and commercial vehicles lists", title: "Cash for Cars Logan City | Pickup Enquiries", heading: "Cash for Cars Logan City" },
+  { path: LOGAN_HUB, sentence: "Selling a truck in Logan City? Cash for trucks and commercial vehicles lists", title: LOGAN_HUB_TITLE, heading: "Cash for Cars Logan City" },
   { path: "/cash-for-cars-brisbane-eastern-suburbs/", sentence: "Selling a truck in Wynnum or elsewhere in Brisbane's eastern suburbs? Cash for trucks and commercial vehicles lists", title: "Cash for Cars Brisbane Eastern Suburbs | Pickup Enquiries", heading: "Cash for Cars Brisbane Eastern Suburbs" },
 ];
 
@@ -379,6 +383,40 @@ test("the homepage opens with checking the offer and pickup terms, and leaves th
   }
   assert.equal(headTitle(TRUCKS_PAGE), "Cash for Trucks Brisbane | Old, Used and Scrap Trucks");
   assert.equal(mainHeading(TRUCKS_PAGE), "Cash for Trucks Brisbane");
+});
+
+test("the Logan City hub says sell my car in its title and description, and the other region hubs keep the shared wording", () => {
+  const { main, graph } = pages.get(LOGAN_HUB);
+  const title = headTitle(LOGAN_HUB);
+  assert.equal(title, LOGAN_HUB_TITLE);
+  assert.ok(title.length <= 58, `The title is ${title.length} characters`);
+  assert.match(title, /^Sell My Car Logan \| /);
+  // The heading is the one the page already had, and the title still ends with it.
+  assert.equal(mainHeading(LOGAN_HUB), "Cash for Cars Logan City");
+  assert.equal(main.match(/<h1\b/g)?.length, 1, "The Logan City hub must keep exactly one H1");
+  assert.ok(title.endsWith(mainHeading(LOGAN_HUB)), title);
+  const description = metaDescription(LOGAN_HUB);
+  assert.equal(description, LOGAN_HUB_DESCRIPTION);
+  assert.match(description, /^Sell my car in Logan: request a vehicle quote/);
+  assert.ok(description.length <= 155, `The description is ${description.length} characters`);
+  // The share tags and the structured data follow the title and the description.
+  assert.equal(metaContent(LOGAN_HUB, "property", "og:title"), title);
+  assert.equal(metaContent(LOGAN_HUB, "name", "twitter:title"), title);
+  assert.equal(metaContent(LOGAN_HUB, "property", "og:description"), description);
+  assert.equal(metaContent(LOGAN_HUB, "name", "twitter:description"), description);
+  assert.equal(graph.find((entity) => entity["@type"] === "WebPage").description, description);
+  // The new wording states no price, speed or guarantee: only the quote, suburb, access, towing and collection terms it had.
+  assert.doesNotMatch(title + description, /free|same[- ]day|top dollar|best price|instant|\$\d|guarantee|\d/i);
+  // No other region hub was retitled.
+  const otherHubs = Object.entries(REGION_HUB_NAMES).filter(([path]) => path !== LOGAN_HUB);
+  assert.equal(otherHubs.length, 6);
+  for (const [path, name] of otherHubs) {
+    assert.equal(headTitle(path), `Cash for Cars ${name} | Pickup Enquiries`, path);
+    assert.equal(mainHeading(path), `Cash for Cars ${name}`, path);
+    // The shared description is cut at 155 characters, so the two longest hub names end it at "before…".
+    assert.match(metaDescription(path), new RegExp(`^Request a vehicle quote for ${name}\\. Confirm collection availability for your suburb, access requirements and towing terms before(?: booking\\.|…)$`), path);
+    assert.doesNotMatch(`${headTitle(path)} ${metaDescription(path)}`, /sell my car/i, path);
+  }
 });
 
 test("no page carries FAQ structured data, so the trucks page's questions add none", () => {
