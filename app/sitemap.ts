@@ -21,14 +21,19 @@ const TRUCK_LINKS_ADDED_PATHS = [
 // for Cars Brisbane", and its guide gained a link to the used-trucks section.
 const HOME_RETITLED_ISO = "2026-11-28";
 
+// 30 November 2026: the Logan City hub title and description were rewritten to
+// say "sell my car" in Logan. No other region hub changed.
+const LOGAN_HUB_RETITLED_ISO = "2026-11-30";
+
 // A date is recorded only for a page whose own content was edited on a known
 // day. It is never taken from the build, and a page is not dated because a
 // shared card, list or footer on it changed. A page edited twice carries the
-// later date, so the homepage entry comes last.
+// later date, so the homepage and Logan City hub entries come last.
 const AUTHORED_LAST_MODIFIED: Record<string, string> = {
   "/privacy-policy/": PRIVACY_POLICY_UPDATED_ISO,
   ...Object.fromEntries(TRUCK_LINKS_ADDED_PATHS.map((path) => [path, TRUCK_LINKS_ADDED_ISO])),
   "/": HOME_RETITLED_ISO,
+  "/cash-for-cars-logan-city-suburbs/": LOGAN_HUB_RETITLED_ISO,
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

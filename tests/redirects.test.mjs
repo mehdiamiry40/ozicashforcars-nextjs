@@ -173,7 +173,8 @@ const AUTHORED_SITEMAP_DATES = {
   "/cash-for-old-cars/": "2026-11-24",
   "/cash-for-unwanted-cars/": "2026-11-24",
   "/unwanted-truck-removals/": "2026-11-24",
-  "/cash-for-cars-logan-city-suburbs/": "2026-11-24",
+  // 30 November 2026: the Logan City hub title and description changed.
+  "/cash-for-cars-logan-city-suburbs/": "2026-11-30",
   "/cash-for-cars-brisbane-eastern-suburbs/": "2026-11-24",
 };
 
