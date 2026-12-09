@@ -114,6 +114,23 @@ const REGION_HUB_OVERRIDES: Record<string, { title: string; description: string 
   },
 };
 
+// A region hub listed here is indexable and goes in the sitemap. The set is empty
+// on purpose.
+//
+// 9 December 2026: the six hubs that were indexable render one shared template.
+// Measured on runs of eight words, any two of them shared 77% to 91% of their
+// main content, and each shared 71% to 83% with the homepage; only the place
+// name and the list of suburb names differed. Google's spam policies describe
+// near-identical pages aimed at different regions as doorway pages, so every hub
+// is now "noindex, follow" until it has content of its own. The pages, their
+// links and the suburb redirects are unchanged. The Sunshine Coast hub was
+// already noindex for its own reason: coverage there is unconfirmed.
+//
+// To index a hub again, give it content no other page has, then add its path
+// here. The test "no two indexable pages share 60% or more of their main
+// content" fails while it still repeats another page.
+const INDEXABLE_REGION_HUBS = new Set<string>();
+
 function titleCase(value: string) {
   return value
     .split("-")
@@ -197,7 +214,7 @@ function modelPage(pathname: string, raw: RawPage): SitePage {
       ogImage: raw.ogImage,
       location: hubName,
       region: hubName,
-      noIndex: pathname === "/cash-for-cars-sunshine-coast/",
+      noIndex: !INDEXABLE_REGION_HUBS.has(pathname),
       canonicalPath: pathname,
     };
   }

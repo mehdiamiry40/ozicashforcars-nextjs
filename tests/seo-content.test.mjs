@@ -64,6 +64,54 @@ test("indexable pages do not repeat the same body with only a different heading"
   }
 });
 
+// Every run of eight consecutive words in a page's main content.
+function wordRuns(main) {
+  const words = text(main).toLowerCase().match(/[a-z0-9']+/g) ?? [];
+  const runs = new Set();
+  for (let start = 0; start + 8 <= words.length; start += 1) runs.add(words.slice(start, start + 8).join(" "));
+  return runs;
+}
+
+// The share of the shorter page's eight-word runs that the other page also has.
+function sharedContent(left, right) {
+  let shared = 0;
+  for (const run of left) if (right.has(run)) shared += 1;
+  return shared / Math.min(left.size, right.size);
+}
+
+// 9 December 2026: the six region hubs that were indexable shared 77% to 91% of their main content
+// with each other and 71% to 83% with the homepage, with only the place name and the suburb list
+// changed. No other pair of indexable pages reached 51%; the quote form accounts for most of that.
+test("no two indexable pages share 60% or more of their main content", () => {
+  const indexable = [...pages].filter(([, page]) => page.indexable).map(([path, page]) => [path, wordRuns(page.main)]);
+  assert.equal(indexable.length, 24);
+  for (const [index, [path, runs]] of indexable.entries()) {
+    for (const [other, otherRuns] of indexable.slice(index + 1)) {
+      const share = sharedContent(runs, otherRuns);
+      assert.ok(share < 0.6, `${path} shares ${Math.round(share * 100)}% of its main content with ${other}`);
+    }
+  }
+});
+
+test("every region hub is a rendered noindex page that the site still links to", () => {
+  const hubs = Object.keys(REGION_HUB_NAMES);
+  assert.equal(hubs.length, 7);
+  const footer = pages.get("/about-us/").html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "";
+  for (const path of hubs) {
+    const { html, main } = pages.get(path);
+    assert.equal(pages.get(path).indexable, false, `${path} is indexable`);
+    // Links on a noindex hub are still followed, and the hub does not point at another page as its canonical.
+    assert.match(html, /<meta name="robots" content="noindex, follow"\/>/, path);
+    assert.match(html, new RegExp(`<link rel="canonical" href="${origin}${path}"/>`), path);
+    assert.equal(main.match(/<h1\b/g)?.length, 1, path);
+    assert.match(main, /<form\b/, `${path} lost its quote form`);
+    assert.match(footer, new RegExp(`href="${path}"`), `The footer no longer links to ${path}`);
+  }
+  // The hubs are the only pages this changed: every service page and guide is still indexable.
+  const noindex = [...pages].filter(([, page]) => !page.indexable).map(([path]) => path).sort();
+  assert.deepEqual(noindex, [...hubs, "/sitemap/", "/testimonials/", "/thank-you/", "/useful-links/", "/vehicles/"].sort());
+});
+
 function headTitle(path) {
   return text(pages.get(path).html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? "");
 }
@@ -93,7 +141,8 @@ test("the homepage links to the core service pages from sentences, not only from
   };
   for (const [href, anchor] of Object.entries(expected)) {
     const [path, fragment] = href.split("#");
-    assert.equal(pages.get(path).indexable, true, href);
+    // The northern suburbs page is linked for visitors. Like every region hub, it is noindex.
+    assert.equal(pages.get(path).indexable, !(path in REGION_HUB_NAMES), href);
     assert.equal(links.get(href), anchor, href);
     if (fragment) assert.match(pages.get(path).main, new RegExp(`<section\\b[^>]*\\bid="${fragment}"`), href);
   }

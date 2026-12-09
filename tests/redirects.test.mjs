@@ -173,9 +173,8 @@ const AUTHORED_SITEMAP_DATES = {
   "/cash-for-old-cars/": "2026-11-24",
   "/cash-for-unwanted-cars/": "2026-11-24",
   "/unwanted-truck-removals/": "2026-11-24",
-  // 30 November 2026: the Logan City hub title and description changed.
-  "/cash-for-cars-logan-city-suburbs/": "2026-11-30",
-  "/cash-for-cars-brisbane-eastern-suburbs/": "2026-11-24",
+  // The Logan City and eastern suburbs hubs were edited on 30 and 24 November 2026. Since
+  // 9 December 2026 no region hub is in the sitemap, so neither date appears.
 };
 
 test("robots omits Host and sitemap lastmod is only an authored date for a page that was edited", async () => {
@@ -200,6 +199,9 @@ test("robots omits Host and sitemap lastmod is only an authored date for a page 
   // The pages the 24 November 2026 report said to leave alone were not edited, so they carry no date.
   assert.equal(dated["/car-removal-brisbane/"], undefined);
   assert.doesNotMatch(sitemap, /testimonials|vehicles\/|sunshine-coast/);
+  // 9 December 2026: the region hubs are noindex, so the sitemap lists the 24 indexable pages and no hub.
+  assert.doesNotMatch(sitemap, /\/cash-for-cars-/);
+  assert.equal(sitemap.match(/<loc>/g).length, 24);
   assert.match(sitemap, /<loc>https:\/\/www\.ozicashforcars\.com\.au\/car-removal-brisbane\/<\/loc>/);
   for (const path of MERGED_REMOVAL_PAGES) {
     assert.ok(!sitemap.includes(path), `${path} is still in the sitemap`);
