@@ -1,12 +1,12 @@
 # Launch and operational acceptance
 
-The September 2026 remediation preserves all 282 known URLs. The 242 suburb URLs now return a permanent 301 to the regional page their canonical already named. Since 19 November 2026 four narrow removal URLs return a permanent 301 to `/car-removal-brisbane/`, which now carries their content; 36 URLs are rendered pages. Code changes do not themselves redirect the public business domain, migrate an external database or prove email/alert receipt.
+The September 2026 remediation preserves all 282 known URLs. The 242 suburb URLs now return a permanent 301 to the regional page their canonical already named. Since 19 November 2026 four narrow removal URLs return a permanent 301 to `/car-removal-brisbane/`, which now carries their content; 36 URLs are rendered pages. Since 9 December 2026, 24 of those are indexable and 12 are noindex, including all seven regional pages. Code changes do not themselves redirect the public business domain, migrate an external database or prove email/alert receipt.
 
 ## Source fixes and checks
 
 - The form uses explicit POST semantics and disabled fields until safe browser initialization. If scripts or identity creation fail, the phone alternative remains visible. This is a phone fallback, not native no-JavaScript online acceptance.
 - The importer validates initial and redirect destinations before requests, requires its exact HTTPS origin, rejects credentials, and limits response time, size and redirects.
-- All 14 service pages have authored content (18 before four removal pages were merged into `/car-removal-brisbane/`). Indexable routes are linked from the homepage. Testimonials, the vehicles page and the Sunshine Coast page stay noindex until the owner supplies reviews, a fuller vehicles page or confirmed coverage. Anonymous stars, unsupported maximum-offer/one-hour claims and the guarantee ribbon were removed.
+- All 14 service pages have authored content (18 before four removal pages were merged into `/car-removal-brisbane/`). Indexable routes are linked from the homepage. Testimonials, the vehicles page and the Sunshine Coast page stay noindex until the owner supplies reviews, a fuller vehicles page or confirmed coverage. The other six regional pages have been noindex since 9 December 2026, until each has content of its own. Anonymous stars, unsupported maximum-offer/one-hour claims and the guarantee ribbon were removed.
 - Informational schema reflects page type; unknown publication/review dates and snapshot-derived sitemap dates are omitted.
 - The required CI job is `Validate`. It runs lint, type-check, the integration suite and the browser suite; no database is involved.
 
@@ -31,6 +31,16 @@ Use [the generated migration CSV](launch-url-map.csv) to record each decision an
 - **What stayed separate.** `/free-car-removals/` (towing terms), `/used-car-removals/` (handover after an agreed sale) and `/unwanted-truck-removals/` answer different questions and are unchanged, apart from their links.
 - **Where it is defined.** `MERGED_PAGES` in `lib/region-rules.mjs` selects the redirects; `data/site-index.json` still lists the four URLs, as it does the suburb URLs. The section content is in `app/service-content.ts`. No page, list, footer or sitemap entry points at the old URLs, and the tests fail if one does.
 - **To undo one.** Remove its entry from `MERGED_PAGES`, restore its record in `app/service-content.ts` and its link in `SERVICE_LINKS`, and take its section and questions back out of the Brisbane page.
+
+### Regional pages set to noindex on 9 December 2026
+
+The six regional pages that were indexable (`/cash-for-cars-brisbane-northern-suburbs/`, `-southern-suburbs/`, `-eastern-suburbs/`, `-western-suburbs/`, `/cash-for-cars-logan-city-suburbs/` and `/cash-for-cars-gold-coast/`) now send `noindex, follow` and are out of the sitemap, as the Sunshine Coast page already was. They are still rendered at the same URLs, still linked from the footer and the homepage, and still the destination of the 242 suburb redirects.
+
+- **Why.** Google began rolling out its [December 2026 spam update](https://status.search.google.com/incidents/heo3hA3QQ3rnMjqxFW5z) on 8 December 2026. The six pages render one template: between any two of them, 77% to 91% of the main content is the same run of words, and 71% to 83% matches the homepage. Only the place name and the list of suburb names differ. Google's spam policies describe near-identical pages aimed at different regions as doorway pages.
+- **Why noindex, not a redirect or a rewrite.** The site holds no facts about one region that it does not hold about the others, so six different pages could only be written by rewording the same text. A redirect would take the pages away from visitors who choose their area in the footer, and is slower to undo.
+- **What it costs.** These pages stop appearing in search results once Google recrawls them. Search Console (21 to 27 November 2026) showed "sell my car logan" with 222 impressions, no clicks and position 8.0 on the Logan City page.
+- **Where it is defined.** `INDEXABLE_REGION_HUBS` in `app/site-data.ts`, which is empty.
+- **To index one again.** Give the page content no other page has, such as the suburbs actually collected from, or local towing and timing details the owner confirms. Then add its path to `INDEXABLE_REGION_HUBS`. The test "no two indexable pages share 60% or more of their main content" fails while the page still repeats another one.
 
 ## Domain cutover and rollback
 
